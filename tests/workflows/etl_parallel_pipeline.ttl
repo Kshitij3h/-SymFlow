@@ -1,0 +1,93 @@
+@prefix : <http://symflow.org/workflow#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+# Test 4: ETL Pipeline with Parallel Processing
+# Extract (3 parallel) → Transform (3 parallel) → Merge → Load
+
+:ETLPipeline a :Workflow ;
+    rdfs:label "ETL Pipeline with Parallel Processing" ;
+    :description "Extracts 1,200 records from API, Database, and Files in parallel" ;
+    :hasTask :ExtractAPI, :ExtractDB, :ExtractFiles, 
+             :TransformAPI, :TransformDB, :TransformFiles,
+             :MergeData, :LoadToDB .
+
+# Parallel Extraction Tasks
+:ExtractAPI a :Task ;
+    rdfs:label "API Extractor" ;
+    :agent "tests/agents/etl_pipeline/api_extractor.sh" ;
+    :agentConvention "args" ;
+    :input "tests/config/api_config.json" ;
+    :output "tests/output/api_data.json" ;
+    :executionMode "parallel" ;
+    :description "Extracts 100 records from JSONPlaceholder API" .
+
+:ExtractDB a :Task ;
+    rdfs:label "Database Extractor" ;
+    :agent "tests/agents/etl_pipeline/db_extractor.sh" ;
+    :agentConvention "args" ;
+    :input "tests/config/db_config.json" ;
+    :output "tests/output/db_data.json" ;
+    :executionMode "parallel" ;
+    :description "Extracts 200 records from SQLite database" .
+
+:ExtractFiles a :Task ;
+    rdfs:label "File Extractor" ;
+    :agent "tests/agents/etl_pipeline/file_extractor.sh" ;
+    :agentConvention "args" ;
+    :input "tests/data/files/" ;
+    :output "tests/output/file_data.json" ;
+    :executionMode "parallel" ;
+    :description "Extracts 900 records from CSV files" .
+
+# Parallel Transformation Tasks
+:TransformAPI a :Task ;
+    rdfs:label "API Transformer" ;
+    :dependsOn :ExtractAPI ;
+    :agent "tests/agents/etl_pipeline/data_transformer.sh" ;
+    :agentConvention "args" ;
+    :input "tests/output/api_data.json" ;
+    :output "tests/output/api_transformed.csv" ;
+    :executionMode "parallel" ;
+    :description "Transforms API data to CSV format" .
+
+:TransformDB a :Task ;
+    rdfs:label "Database Transformer" ;
+    :dependsOn :ExtractDB ;
+    :agent "tests/agents/etl_pipeline/data_transformer.sh" ;
+    :agentConvention "args" ;
+    :input "tests/output/db_data.json" ;
+    :output "tests/output/db_transformed.csv" ;
+    :executionMode "parallel" ;
+    :description "Transforms database data to CSV format" .
+
+:TransformFiles a :Task ;
+    rdfs:label "File Transformer" ;
+    :dependsOn :ExtractFiles ;
+    :agent "tests/agents/etl_pipeline/data_transformer.sh" ;
+    :agentConvention "args" ;
+    :input "tests/output/file_data.json" ;
+    :output "tests/output/files_transformed.csv" ;
+    :executionMode "parallel" ;
+    :description "Transforms file data to CSV format" .
+
+# Sequential Merge and Load
+:MergeData a :Task ;
+    rdfs:label "Data Merger" ;
+    :dependsOn :TransformAPI, :TransformDB, :TransformFiles ;
+    :agent "tests/agents/etl_pipeline/data_merger.sh" ;
+    :agentConvention "args" ;
+    :input "tests/output/api_transformed.csv", 
+           "tests/output/db_transformed.csv",
+           "tests/output/files_transformed.csv" ;
+    :output "tests/output/merged_data.csv" ;
+    :description "Merges 1,200 records from all sources" .
+
+:LoadToDB a :Task ;
+    rdfs:label "Database Loader" ;
+    :dependsOn :MergeData ;
+    :agent "tests/agents/etl_pipeline/db_loader.sh" ;
+    :agentConvention "args" ;
+    :input "tests/output/merged_data.csv" ;
+    :output "tests/output/load_status.json" ;
+    :description "Loads merged data to target database" .

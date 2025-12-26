@@ -1,0 +1,101 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual Environment
+venv/
+ENV/
+env/
+.venv
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# SymFlow Generated Files
+run_*.sh
+demo_*.sh
+*.sh.bak
+
+# Test Outputs (preserve structure, ignore contents)
+tests/output/*
+!tests/output/.gitkeep
+
+# Workflow Artifacts
+*.dot
+*.png
+*.svg
+workflow_graph.*
+
+# Logs
+*.log
+logs/
+
+# Environment Variables
+.env
+.env.local
+
+# Temporary Files
+*.tmp
+*.temp
+.cache/
+
+# Database Files (from test agents)
+*.db
+*.sqlite
+*.sqlite3
+
+# Model Files (from ML workflows)
+*.pkl
+*.h5
+*.pt
+*.pth
+*.onnx
+
+# Data Files (large outputs)
+*.npy
+*.npz
+*.parquet
+
+# Audio Files (from TTS workflows)
+*.mp3
+*.wav
+*.ogg
+
+# Ollama/LLM Cache
+.ollama/
+ollama_cache/
+
+# Coverage Reports
+.coverage
+htmlcov/
+.pytest_cache/
+
+# Documentation Build
+docs/_build/
+site/

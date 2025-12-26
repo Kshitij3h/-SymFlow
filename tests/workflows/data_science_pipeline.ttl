@@ -1,0 +1,55 @@
+@prefix : <http://symflow.org/workflow#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+# Test 2: Data Science Pipeline
+# 5-stage ML workflow: Load → Clean → Engineer → Train → Evaluate
+
+:DataSciencePipeline a :Workflow ;
+    rdfs:label "Data Science ML Pipeline" ;
+    :description "Complete machine learning workflow with 5,000 employee records" ;
+    :hasTask :LoadData, :CleanData, :EngineerFeatures, :TrainModel, :EvaluateModel .
+
+:LoadData a :Task ;
+    rdfs:label "Data Loader" ;
+    :agent "tests/agents/data_science/data_loader.sh" ;
+    :agentConvention "args" ;
+    :input "tests/data/raw_data.csv" ;
+    :output "tests/output/loaded_data.csv" ;
+    :description "Loads and validates CSV data with 5000 rows" .
+
+:CleanData a :Task ;
+    rdfs:label "Data Cleaner" ;
+    :dependsOn :LoadData ;
+    :agent "tests/agents/data_science/data_cleaner.sh" ;
+    :agentConvention "args" ;
+    :input "tests/output/loaded_data.csv" ;
+    :output "tests/output/clean_data.csv" ;
+    :description "Removes duplicates and handles missing values" .
+
+:EngineerFeatures a :Task ;
+    rdfs:label "Feature Engineer" ;
+    :dependsOn :CleanData ;
+    :agent "tests/agents/data_science/feature_engineer.sh" ;
+    :agentConvention "args" ;
+    :input "tests/output/clean_data.csv" ;
+    :output "tests/output/features.csv" ;
+    :description "Creates 5000+ features from original columns" .
+
+:TrainModel a :Task ;
+    rdfs:label "Model Trainer" ;
+    :dependsOn :EngineerFeatures ;
+    :agent "tests/agents/data_science/model_trainer.sh" ;
+    :agentConvention "args" ;
+    :input "tests/output/features.csv" ;
+    :output "tests/output/model.pkl", "tests/output/training_log.json" ;
+    :description "Trains RandomForest regression model" .
+
+:EvaluateModel a :Task ;
+    rdfs:label "Model Evaluator" ;
+    :dependsOn :TrainModel ;
+    :agent "tests/agents/data_science/model_evaluator.sh" ;
+    :agentConvention "args" ;
+    :input "tests/output/features.csv", "tests/output/model.pkl" ;
+    :output "tests/output/metrics.json" ;
+    :description "Evaluates model with RMSE, MAE, R² metrics" .

@@ -1,0 +1,53 @@
+@prefix : <http://symflow.org/workflow#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+# Test 6: System Monitoring Pipeline
+# Collect → Detect → Alert → Log
+
+:MonitoringPipeline a :Workflow ;
+    rdfs:label "System Monitoring and Alerting Pipeline" ;
+    :description "Collects real system metrics, detects anomalies, sends email alerts" ;
+    :hasTask :CollectMetrics, :DetectAnomalies, :SendAlerts, :LogResults .
+
+:CollectMetrics a :Task ;
+    rdfs:label "Metrics Collector" ;
+    :agent "tests/agents/monitoring/metrics_collector.sh" ;
+    :agentConvention "args" ;
+    :input "tests/config/metrics_config.json" ;
+    :output "tests/output/metrics.json" ;
+    :metricsLibrary "psutil" ;
+    :description "Collects real CPU, memory, disk, network metrics" .
+
+:DetectAnomalies a :Task ;
+    rdfs:label "Anomaly Detector" ;
+    :dependsOn :CollectMetrics ;
+    :agent "tests/agents/monitoring/anomaly_detector.sh" ;
+    :agentConvention "args" ;
+    :input "tests/output/metrics.json" ;
+    :output "tests/output/anomalies.json" ;
+    :threshold_cpu "80%" ;
+    :threshold_memory "85%" ;
+    :threshold_disk "90%" ;
+    :description "Detects anomalies based on thresholds" .
+
+:SendAlerts a :Task ;
+    rdfs:label "Alert Sender" ;
+    :dependsOn :DetectAnomalies ;
+    :agent "tests/agents/monitoring/alert_sender.sh" ;
+    :agentConvention "args" ;
+    :input "tests/output/anomalies.json" ;
+    :output "tests/output/alerts_sent.json" ;
+    :smtpServer "smtp.gmail.com" ;
+    :smtpPort "587" ;
+    :recipients "23f2000345@ds.study.iitm.ac.in", "kshitijpandey3h@gmail.com" ;
+    :description "Sends email alerts via Gmail SMTP" .
+
+:LogResults a :Task ;
+    rdfs:label "Audit Logger" ;
+    :dependsOn :SendAlerts ;
+    :agent "tests/agents/monitoring/logger.sh" ;
+    :agentConvention "args" ;
+    :input "tests/output/anomalies.json", "tests/output/alerts_sent.json" ;
+    :output "tests/output/audit_log.json" ;
+    :description "Creates comprehensive audit log" .

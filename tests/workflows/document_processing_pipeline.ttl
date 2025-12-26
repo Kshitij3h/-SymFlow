@@ -1,0 +1,55 @@
+@prefix : <http://symflow.org/workflow#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+# Test 3: Document Processing Pipeline (RAG)
+# 5-stage RAG workflow: Extract → Chunk → Embed → Store → Query
+
+:DocumentProcessingPipeline a :Workflow ;
+    rdfs:label "Document Processing RAG Pipeline" ;
+    :description "Retrieval-Augmented Generation with 3,414 lines of documents" ;
+    :hasTask :ExtractPDF, :ChunkText, :GenerateEmbeddings, :StoreVectors, :QuerySystem .
+
+:ExtractPDF a :Task ;
+    rdfs:label "PDF Extractor" ;
+    :agent "tests/agents/document_processing/pdf_extractor.sh" ;
+    :agentConvention "args" ;
+    :input "tests/data/documents/" ;
+    :output "tests/output/extracted_text.json" ;
+    :description "Extracts text from 3 document files" .
+
+:ChunkText a :Task ;
+    rdfs:label "Text Chunker" ;
+    :dependsOn :ExtractPDF ;
+    :agent "tests/agents/document_processing/text_chunker.sh" ;
+    :agentConvention "args" ;
+    :input "tests/output/extracted_text.json" ;
+    :output "tests/output/chunks.json" ;
+    :description "Splits text into 200 semantic chunks" .
+
+:GenerateEmbeddings a :Task ;
+    rdfs:label "Embedding Generator" ;
+    :dependsOn :ChunkText ;
+    :agent "tests/agents/document_processing/embedding_generator.sh" ;
+    :agentConvention "args" ;
+    :input "tests/output/chunks.json" ;
+    :output "tests/output/embeddings.npy" ;
+    :description "Generates 100-dimensional TF-IDF embeddings" .
+
+:StoreVectors a :Task ;
+    rdfs:label "Vector Store" ;
+    :dependsOn :GenerateEmbeddings ;
+    :agent "tests/agents/document_processing/vector_store.sh" ;
+    :agentConvention "args" ;
+    :input "tests/output/embeddings.npy", "tests/output/chunks.json" ;
+    :output "tests/output/vector_db.json" ;
+    :description "Stores vectors in JSON database" .
+
+:QuerySystem a :Task ;
+    rdfs:label "Query Engine" ;
+    :dependsOn :StoreVectors ;
+    :agent "tests/agents/document_processing/query_engine.sh" ;
+    :agentConvention "args" ;
+    :input "tests/output/vector_db.json", "tests/config/query.txt" ;
+    :output "tests/output/results.json" ;
+    :description "Performs semantic search with cosine similarity" .

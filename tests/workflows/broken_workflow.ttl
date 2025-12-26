@@ -1,0 +1,60 @@
+@prefix : <http://symflow.org/workflow#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+# ============================================================================
+# BROKEN WORKFLOW - Demonstrates LAM Error Detection
+# ============================================================================
+# This workflow has critical errors that will be caught by LAM
+
+:BrokenWorkflow a :Workflow ;
+    rdfs:label "Broken ML Pipeline (LAM Demo)" ;
+    :description "Intentionally broken workflow to demonstrate LAM validation" .
+
+# Task 1: Valid root task
+:LoadData a :Task ;
+    rdfs:label "Data Loader" ;
+    :agent "tests/agents/data_science/data_loader.sh" ;
+    :agentConvention "args" ;
+    :input "tests/data/raw_data.csv" ;
+    :output "tests/output/loaded_data.csv" ;
+    :description "Loads data from CSV" .
+
+# ERROR 1: Invalid dependency (references non-existent task)
+:CleanData a :Task ;
+    rdfs:label "Data Cleaner" ;
+    :dependsOn :LoadData, :ValidateData ;  # ValidateData doesn't exist!
+    :agent "tests/agents/data_science/data_cleaner.sh" ;
+    :agentConvention "args" ;
+    :input "tests/output/loaded_data.csv" ;
+    :output "tests/output/clean_data.csv" ;
+    :description "Cleans data - but depends on non-existent ValidateData task!" .
+
+# ERROR 2: Another invalid dependency
+:ProcessData a :Task ;
+    rdfs:label "Data Processor" ;
+    :dependsOn :CleanData, :NormalizeData ;  # NormalizeData doesn't exist!
+    :agent "tests/agents/data_science/feature_engineer.sh" ;
+    :agentConvention "args" ;
+    :input "tests/output/clean_data.csv" ;
+    :output "tests/output/processed_data.csv" ;
+    :description "Processes data - but depends on non-existent NormalizeData task!" .
+
+# Task 4: Valid task
+:TrainModel a :Task ;
+    rdfs:label "Model Trainer" ;
+    :dependsOn :ProcessData ;
+    :agent "tests/agents/data_science/model_trainer.sh" ;
+    :agentConvention "args" ;
+    :input "tests/output/processed_data.csv" ;
+    :output "tests/output/model.pkl", "tests/output/training_log.json" ;
+    :description "Trains machine learning model" .
+
+# ERROR 3: Depends on non-existent task
+:EvaluateModel a :Task ;
+    rdfs:label "Model Evaluator" ;
+    :dependsOn :TrainModel, :SplitData ;  # SplitData doesn't exist!
+    :agent "tests/agents/data_science/model_evaluator.sh" ;
+    :agentConvention "args" ;
+    :input "tests/output/processed_data.csv", "tests/output/model.pkl" ;
+    :output "tests/output/metrics.json" ;
+    :description "Evaluates model - but depends on non-existent SplitData task!" .

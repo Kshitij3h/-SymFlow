@@ -1,0 +1,41 @@
+@prefix : <http://symflow.org/workflow#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+# Test 5: LLM Content Pipeline
+# Scrape → Summarize (LLM) → Generate Audio (TTS)
+
+:LLMContentPipeline a :Workflow ;
+    rdfs:label "LLM Content Processing Pipeline" ;
+    :description "Scrapes articles, summarizes with Ollama qwen3:8b, generates MP3 audio" ;
+    :hasTask :ScrapeArticles, :SummarizeWithLLM, :GenerateAudio .
+
+:ScrapeArticles a :Task ;
+    rdfs:label "Article Scraper" ;
+    :agent "tests/agents/llm_content/article_scraper.sh" ;
+    :agentConvention "args" ;
+    :input "tests/config/article_urls.txt" ;
+    :output "tests/output/articles.json" ;
+    :description "Scrapes 3 real websites for content" .
+
+:SummarizeWithLLM a :Task ;
+    rdfs:label "LLM Summarizer" ;
+    :dependsOn :ScrapeArticles ;
+    :agent "tests/agents/llm_content/llm_summarizer.sh" ;
+    :agentConvention "args" ;
+    :input "tests/output/articles.json" ;
+    :output "tests/output/summaries.json" ;
+    :llmModel "qwen3:8b" ;
+    :llmProvider "Ollama" ;
+    :description "Generates summaries using Ollama LLM" .
+
+:GenerateAudio a :Task ;
+    rdfs:label "TTS Generator" ;
+    :dependsOn :SummarizeWithLLM ;
+    :agent "tests/agents/llm_content/tts_generator.sh" ;
+    :agentConvention "args" ;
+    :input "tests/output/summaries.json" ;
+    :output "tests/output/audio/" ;
+    :ttsEngine "gTTS" ;
+    :audioFormat "mp3" ;
+    :description "Generates MP3 audio files from summaries" .
