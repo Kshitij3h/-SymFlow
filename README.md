@@ -58,6 +58,12 @@ Flexible agent argument handling:
 - Progress tracking
 - Rollback on failure
 
+### 6. **C3AN Platform Integration**
+- **Visual Builder**: Design workflows using drag-and-drop interface at [https://c3anplatform.vercel.app/](https://c3anplatform.vercel.app/)
+- **Automatic Conversion**: SymFlow automatically detects C3AN JSON exports and converts them to RDF
+- **Seamless Execution**: Run exported JSON files directly (`python3 symflow.py export.json`)
+
+
 ---
 
 ## 🚀 Quick Start
@@ -84,8 +90,12 @@ ollama pull phi3:mini
 ### Basic Usage
 
 ```bash
-# Generate and execute workflow
+# Generate and execute workflow (RDF)
 python3 symflow.py workflow.ttl -o script.sh
+./script.sh
+
+# Run from C3AN Platform export (JSON)
+python3 symflow.py workflow.json -o script.sh
 ./script.sh
 
 # Validate only (no script generation)
@@ -137,6 +147,38 @@ python3 symflow.py workflow.ttl -o script.sh --skip-lam
 - Implements ACID semantics
 - Handles agent conventions
 - Adds error handling and rollback
+
+### C3AN Integration Module
+
+`core/c3an_adapter.py`
+- Adapts C3AN Platform JSON exports to SymFlow RDF
+- Maps visual agents to executable bash scripts
+- Handles agent ID sanitization and dependency mapping
+
+---
+
+## 🌐 C3AN Platform Integration
+
+SymFlow is fully integrated with the **C3AN Platform**, a visual workflow builder.
+
+### How to Use
+1. **Design**: Create your pipeline visually at [c3anplatform.vercel.app](https://c3anplatform.vercel.app/)
+   - Drag agents (`RAGRetriever`, `VisionInspector`, etc.) onto the canvas
+   - Connect them to form a pipeline
+   - Add tools (`CNN Model`, `Vector DB`) as needed
+2. **Export**: Click **"Download Triples"** to get a `.json` file
+3. **Run**: Execute directly with SymFlow
+
+```bash
+# SymFlow automatically detects JSON and converts it
+python3 symflow.py my_visual_workflow.json -o pipeline.sh
+```
+
+### Supported Agents
+The C3AN adapter (`core/c3an_adapter.py`) maps visual blocks to these SymFlow agents:
+- **RAGRetriever** → `tests/agents/rag/retriever.sh`
+- **VisionInspector** → `tests/agents/vision/inspector.sh`
+- **TimeSeriesAnalyzer** → `tests/agents/timeseries/analyzer.sh`
 
 ---
 

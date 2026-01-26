@@ -11,6 +11,7 @@ from pathlib import Path
 from core.rdf_parser import RDFParser
 from core.dag import DAG, DAGError
 from core.bash_generator import BashGenerator
+from core.c3an_adapter import C3ANAdapter
 
 
 def main():
@@ -32,7 +33,7 @@ Examples:
     
     parser.add_argument(
         'workflow',
-        help='Path to RDF workflow file (.ttl)'
+        help='Path to RDF workflow file (.ttl) or C3AN JSON export (.json)'
     )
     parser.add_argument(
         '--output', '-o',
@@ -63,10 +64,17 @@ Examples:
     args = parser.parse_args()
     
     try:
+        # Phase 0: Check for C3AN JSON and convert if needed
+        workflow_path = args.workflow
+        if workflow_path.endswith('.json'):
+            print(f"🔄 Detected C3AN JSON format: {workflow_path}")
+            adapter = C3ANAdapter()
+            workflow_path = adapter.convert_to_ttl(workflow_path)
+            
         # Phase 1: Parse RDF workflow
-        print("📖 Parsing RDF workflow...")
+        print(f"📖 Parsing RDF workflow: {workflow_path}")
         rdf_parser = RDFParser()
-        tasks = rdf_parser.parse(args.workflow)
+        tasks = rdf_parser.parse(workflow_path)
         print(f"   ✓ Found {len(tasks)} tasks")
         
         # Phase 2: LAM Analysis
