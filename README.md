@@ -110,43 +110,71 @@ python3 symflow.py workflow.ttl -o script.sh --skip-lam
 
 ---
 
-## 📖 Architecture
+## 📖 SymFlow Pipeline Architecture
+
+SymFlow operates as a multi-stage compiler that transforms abstract workflow definitions into robust, executable code.
 
 ```
-┌──────────────────────────────────────────────────────────────┐
-│                     SymFlow Pipeline                         │
-│                                                              │
-│  RDF File → Parser → LAM → DAG Builder → Bash Generator     │
-│              │        │       │              │               │
-│              ▼        ▼       ▼              ▼               │
-│           Tasks   Validate  Order        Executable          │
-│                   Issues   Tasks          Script             │
-└──────────────────────────────────────────────────────────────┘
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                       SymFlow Orchestration Pipeline                        │
+├──────────────────────┬─────────────┬──────────────┬────────────┬────────────┤
+│   1. INGESTION       │ 2. LAM      │ 3. GRAPH     │ 4. OPTIMIZ │ 5. CODEGEN │
+│                      │ VALIDATION  │ CONSTRUCTION │  -ATION    │            │
+├──────────────────────┼─────────────┼──────────────┼────────────┼────────────┤
+│                      │             │              │            │            │
+│  [ .ttl / .json ]    │  [ Neuro-   │   [ DAG ]    │ [ Parallel │ [ .sh ]    │
+│         │            │  Symbolic ] │      │       │   Groups ] │      │     │
+│         ▼            │      │      │      ▼       │      │     │      ▼     │
+│  ┌──────────────┐    │  ┌───────┐  │  ┌───────┐   │ ┌────────┐ │ ┌────────┐ │
+│  │  RDF Parser  │    │  │ Rules │  │  │ Nodes │   │ │ Grp A  │ │ │ Header │ │
+│  └──────┬───────┘    │  └───┬───┘  │  └───┬───┘   │ └────────┘ │ ├───┼────┤ │
+│         │            │      │      │      │       │      │     │ │ Atomic │ │
+│         ▼            │      ▼      │      ▼       │      ▼     │ │  Ops   │ │
+│  ┌──────────────┐    │  ┌───────┐  │  ┌───────┐   │ ┌────────┐ │ ├───┼────┤ │
+│  │ C3AN Adapter │───▶│  │ Phi-3 │  │  │ Edges │   │ │ Grp B  │ │ │ Error  │ │
+│  └──────────────┘    │  └───────┘  │  └───┬───┘   │ └────────┘ │ │Handler │ │
+│                      │             │      │       │            │ └───┬────┘ │
+│                      │             │      ▼       │            │     │      │
+│                      │             │  ┌───────┐   │            │     ▼      │
+│                      │             │  │ Order │   │            │ [ Script ] │
+│                      │             │  └───────┘   │            │            │
+│                      │             │              │            │            │
+└──────────────────────┴─────────────┴──────────────┴────────────┴────────────┘
 ```
 
-### Core Modules
+### Pipeline Stages Breakdown
 
-`core/rdf_parser.py`
-- Parses RDF/Turtle workflow definitions
-- Extracts tasks, dependencies, agents
-- Validates RDF structure
+#### 1. Ingestion & Adapters
+- **Universal Input**: Accepts both **RDF Turtle** files (`.ttl`) and **C3AN JSON** exports (`.json`).
+- **Normalization**: The `C3ANAdapter` converts JSON topologies into standard RDF triples on-the-fly.
+- **Parsing**: `RDFParser` extracts Tasks, Agents, Inputs, Outputs, and Dependencies into internal objects.
 
-`core/lam.py`
-- `RuleGuards`: Fast structural validation
-- `Phi3LAM`: Intelligent semantic analysis
-- `HybridLAM`: Orchestrates both stages
+#### 2. Neuro-Symbolic Validation (LAM)
+- **Symbolic Guardrails**: Rigid checks for cycle detection, missing dependencies, and file path validity. (Speed: <1ms)
+- **Neural Analysis**: **Phi-3 Mini** (3.8B LLM) analyzes the *semantics* of the workflow. It checks:
+    - Does `TrainModel` actually consume data from `CleanData`?
+    - Are the agent names descriptive enough?
+    - Are there security risks in the defined paths?
+- **Result**: A confidence score (0-100%) and a list of actionable optimization suggestions.
 
-`core/dag.py`
-- Builds dependency graph
-- Detects cycles
-- Determines execution order
-- Analyzes parallelization potential
+#### 3. Graph Construction (DAG)
+- **Dependency Resolution**: Builds a Directed Acyclic Graph (DAG) using `NetworkX`.
+- **Topological Sort**: Determines the mathematically correct linear execution order (e.g., A must run before B).
+- **Cycle Detection**: Guaranteed mathematical proof that the workflow will not hang in an infinite loop.
 
-`core/bash_generator.py`
-- Generates executable bash scripts
-- Implements ACID semantics
-- Handles agent conventions
-- Adds error handling and rollback
+#### 4. Optimization Engine
+- **Parallelization Detection**: The DAG analyzer identifies independent sub-graphs.
+- **Stage Grouping**: Tasks that can run simultaneously are grouped together (e.g., `ExtractAPI` and `ExtractDB` can run in parallel).
+- This ensures maximum resource utilization on the target machine.
+
+#### 5. ACID Code Generation
+- **BashGenerator**: The final compilation step.
+- **ACID Properties**:
+    - **Atomicity**: Agents output to temporary files first (`.tmp`), then purely move them on success.
+    - **Consistency**: The script fails fast if any step fails.
+    - **Isolation**: Each task runs in its own process space.
+    - **Durability**: Results are persisted to disk immediately.
+- **Outcome**: A standalone, dependency-free Bash script (`.sh`) ready for deployment.
 
 ### C3AN Integration Module
 
@@ -472,6 +500,8 @@ optional arguments:
 ---
 
 ## 🧪 Testing
+    
+>  📘 **Detailed Guide**: See [EXAMPLES.md](EXAMPLES.md) for a comprehensive breakdown of all example workflows and their logic.
 
 Example workflows are provided in [`tests/workflows/`](file:///home/ubuntu/Kshitij/SymFlow/tests/workflows/):
 
